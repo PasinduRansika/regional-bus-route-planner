@@ -1,11 +1,11 @@
 public class Road {
 
-    private int roadId;
-    private int stopA;
-    private int stopB;
-    private String routeNo;
-    private int timeMin;
-    private double fareRs;
+    private final int roadId;
+    private final int stopA;
+    private final int stopB;
+    private final String routeNo;
+    private final int timeMin;
+    private final double fareRs;
 
     public Road(int roadId, int stopA, int stopB, String routeNo, int timeMin, double fareRs) {
         this.roadId = roadId;

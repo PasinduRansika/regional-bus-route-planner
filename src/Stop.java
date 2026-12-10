@@ -1,8 +1,8 @@
 public class Stop {
 
-    private int stopId;
-    private String stopName;
-    private String districtName;
+    private final int stopId;
+    private final String stopName;
+    private final String districtName;
 
     public Stop(int stopId, String stopName, String districtName) {
         this.stopId = stopId;
