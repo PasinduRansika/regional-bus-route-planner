@@ -34,10 +34,14 @@ public class DataLoader {
         }
     }
 
-    public static void loadRoads() throws IOException {
+    public static void loadRoads(int r) throws IOException {
 
         // clear the list before loading to avoid duplicates
         roads.clear();
+
+        int congestionDivisor = (r % 4) + 3;
+        int congestionExtraMinutes = ((r % 5) + 1) * 5;
+        int closedLastDigit = r % 10;
 
         try (FileReader fr = new FileReader("data/roads.csv");
              BufferedReader br = new BufferedReader(fr)) {
@@ -57,7 +61,17 @@ public class DataLoader {
                 int timeMin = Integer.parseInt(data[4]);
                 double fareRs = Double.parseDouble(data[5]);
 
-                Road road = new Road(roadId, stopA, stopB, routeNo, timeMin, fareRs);
+                int effectiveTimeMin = timeMin;
+                if (roadId % congestionDivisor == 0) {
+                    effectiveTimeMin += congestionExtraMinutes;
+                }
+
+                Road road = new Road(roadId, stopA, stopB, routeNo, effectiveTimeMin, fareRs);
+
+                if (roadId % 10 == closedLastDigit) {
+                    road.setClosed(true);
+                }
+
                 roads.add(road);
             }
         }
