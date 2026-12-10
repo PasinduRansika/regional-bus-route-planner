@@ -1,11 +1,12 @@
 public class Road {
 
-    private final int roadId;
-    private final int stopA;
-    private final int stopB;
-    private final String routeNo;
-    private final int timeMin;
-    private final double fareRs;
+    private int roadId;
+    private int stopA;
+    private int stopB;
+    private String routeNo;
+    private int timeMin;
+    private double fareRs;
+    private boolean isClosed;
 
     public Road(int roadId, int stopA, int stopB, String routeNo, int timeMin, double fareRs) {
         this.roadId = roadId;
@@ -14,9 +15,10 @@ public class Road {
         this.routeNo = routeNo;
         this.timeMin = timeMin;
         this.fareRs = fareRs;
+        this.isClosed = false;
     }
 
-    // getters (we only use getters because, once the data is loaded - we don't need to change it)
+    // Getters
     public int getRoadId() {
         return roadId;
     }
@@ -41,6 +43,15 @@ public class Road {
         return fareRs;
     }
 
+    public boolean isClosed() {
+        return isClosed;
+    }
+
+    // Setter for applying the R-based closed-road rule during loading
+    public void setClosed(boolean closed) {
+        this.isClosed = closed;
+    }
+
     @Override
     public String toString() {
         return "Road{" +
@@ -50,6 +61,7 @@ public class Road {
                 ", routeNo='" + routeNo + '\'' +
                 ", timeMin=" + timeMin +
                 ", fareRs=" + fareRs +
+                ", isClosed=" + isClosed +
                 '}';
     }
 }
