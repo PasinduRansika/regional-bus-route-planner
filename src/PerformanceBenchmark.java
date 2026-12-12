@@ -3,7 +3,7 @@ import java.util.Random;
 // Benchmarks DijkstraPlanner runtime across random graphs of 100 to 50,000 stops
 public class PerformanceBenchmark {
 
-    public static void main(String[] args) {
+    static void main() {
         System.out.println("Starting benchmark...");
         System.out.flush();
 
