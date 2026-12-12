@@ -6,14 +6,14 @@ import java.util.Scanner;
 // Simple interactive CLI program for any user to query the bus network
 public class Main {
 
-    public static void main(String[] args) throws IOException {
+    static void main() throws IOException {
         System.out.println("\n< < < < Bus Route Planner > > > >");
         System.out.println("Welcome to the Bus Route System!\n");
 
         Scanner sc = new Scanner(System.in);
 
         // Ask the user for rule number R (e.g., 67) so any user/test case can run it
-        int r = askInt(sc, "Enter R value (e.g. 67): ", 67);
+        int r = askRValue(sc);
 
         DataLoader.loadStops(); // Load stops from CSV
         DataLoader.loadRoads(r); // Load roads and apply R rules
@@ -30,7 +30,7 @@ public class Main {
 
         StopHashTable stopTable = new StopHashTable(Math.max(16, stops.size() * 2));
         for (Stop stop : stops) {
-            stopTable.put(stop.getStopName(), stop);
+            stopTable.put(stop.stopName(), stop);
         }
 
         DijkstraPlanner planner = new DijkstraPlanner(graph, maxStopId);
@@ -46,17 +46,15 @@ public class Main {
 
             String choice = sc.nextLine().trim();
 
-            if ("0".equals(choice)) {
-                System.out.println("\n<<< Thank you! Have a safe trip! >>>\n");
-                break;
-            } else if ("1".equals(choice)) {
-                findRouteMenu(sc, stopTable, planner); // Best route by TIME or FARE
-            } else if ("2".equals(choice)) {
-                reachableStopsMenu(sc, stops, stopTable, planner, sorter); // Sorted reachable stops
-            } else if ("3".equals(choice)) {
-                searchStopMenu(sc, stopTable); // Lookup stop using StopHashTable
-            } else {
-                System.out.println("\n# Invalid! Please enter a valid menu number. #");
+            switch (choice) {
+                case "0" -> {
+                    System.out.println("\n<<< Thank you! Have a safe trip! >>>\n");
+                    return;
+                }
+                case "1" -> findRouteMenu(sc, stopTable, planner); // Best route by TIME or FARE
+                case "2" -> reachableStopsMenu(sc, stops, stopTable, planner, sorter); // Sorted reachable stops
+                case "3" -> searchStopMenu(sc, stopTable); // Lookup stop using StopHashTable
+                default -> System.out.println("\n# Invalid! Please enter a valid menu number. #");
             }
         }
     }
@@ -93,11 +91,11 @@ public class Main {
         ArrayList<ReachableStopSorter.ReachableStop> reachable = new ArrayList<>();
 
         for (Stop stop : stops) {
-            int id = stop.getStopId();
+            int id = stop.stopId();
             if (id == startId) continue; // Skip starting stop itself
             DijkstraPlanner.RouteResult res = planner.findBestRoute(startId, id, mode);
             if (res.isReachable()) {
-                reachable.add(new ReachableStopSorter.ReachableStop(id, stop.getStopName(), res.totalCost()));
+                reachable.add(new ReachableStopSorter.ReachableStop(id, stop.stopName(), res.totalCost()));
             }
         }
 
@@ -126,7 +124,7 @@ public class Main {
         if (input.isEmpty()) return -1;
 
         Stop byName = stopTable.get(input);
-        if (byName != null) return byName.getStopId();
+        if (byName != null) return byName.stopId();
 
         try {
             return Integer.parseInt(input);
@@ -145,16 +143,16 @@ public class Main {
                 : DijkstraPlanner.CostType.TIME;
     }
 
-    // Reads an integer safely, falling back to defaultVal if input is blank/invalid
-    private static int askInt(Scanner sc, String prompt, int defaultVal) {
-        System.out.print(prompt);
+    // Reads rule number R safely, defaulting to 67 if blank or invalid
+    private static int askRValue(Scanner sc) {
+        System.out.print("Enter R value (e.g. 67): ");
         String line = sc.nextLine().trim();
-        if (line.isEmpty()) return defaultVal;
+        if (line.isEmpty()) return 67;
         try {
             return Integer.parseInt(line);
         } catch (NumberFormatException e) {
-            System.out.println("# Invalid number, using " + defaultVal + " #");
-            return defaultVal;
+            System.out.println("# Invalid number, using 67 #");
+            return 67;
         }
     }
 
@@ -162,7 +160,7 @@ public class Main {
     private static int findMaxStopId(List<Stop> stops) {
         int max = 0;
         for (Stop s : stops) {
-            if (s.getStopId() > max) max = s.getStopId();
+            if (s.stopId() > max) max = s.stopId();
         }
         return max;
     }

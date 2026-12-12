@@ -31,7 +31,7 @@ public class DijkstraPlanner {
 
         // Reject out-of-range stop IDs
         if (startStopId < 0 || startStopId > maxStopId || endStopId < 0 || endStopId > maxStopId) {
-            return new RouteResult(startStopId, endStopId, costType, Double.POSITIVE_INFINITY, emptyStops, emptyRoads);
+            return unreachableResult(startStopId, endStopId, costType, emptyStops, emptyRoads);
         }
 
         // Already at destination stop
@@ -81,20 +81,25 @@ public class DijkstraPlanner {
         }
 
         if (dist[endStopId] == Double.POSITIVE_INFINITY) {
-            return new RouteResult(startStopId, endStopId, costType, Double.POSITIVE_INFINITY, emptyStops, emptyRoads);
+            return unreachableResult(startStopId, endStopId, costType, emptyStops, emptyRoads);
         }
 
         // Rebuild path and roads from end back to start
         ArrayList<Integer> path = new ArrayList<>();
         ArrayList<Road> roads = new ArrayList<>();
         for (int at = endStopId; at != -1; at = prevStop[at]) {
-            path.add(0, at);
+            path.addFirst(at);
             if (prevRoad[at] != null) {
-                roads.add(0, prevRoad[at]);
+                roads.addFirst(prevRoad[at]);
             }
         }
 
         return new RouteResult(startStopId, endStopId, costType, dist[endStopId], path, roads);
+    }
+
+    private RouteResult unreachableResult(int startStopId, int endStopId, CostType costType,
+                                          List<Integer> emptyStops, List<Road> emptyRoads) {
+        return new RouteResult(startStopId, endStopId, costType, Double.POSITIVE_INFINITY, emptyStops, emptyRoads);
     }
 
     // Prints full route, buses used, and total cost
@@ -113,7 +118,7 @@ public class DijkstraPlanner {
         for (int i = 0; i < stops.size(); i++) {
             int id = stops.get(i);
             Stop s = findStopById(id, stopTable);
-            route.append(id).append(" (").append(s != null ? s.getStopName() : "Stop " + id).append(")");
+            route.append(id).append(" (").append(s != null ? s.stopName() : "Stop " + id).append(")");
             if (i < stops.size() - 1) route.append(" -> ");
         }
         System.out.println(route);
@@ -138,8 +143,8 @@ public class DijkstraPlanner {
     private Stop findStopById(int stopId, StopHashTable stopTable) {
         if (stopTable == null) return null;
         for (Stop s : DataLoader.getStops()) {
-            if (s.getStopId() == stopId) {
-                return stopTable.get(s.getStopName());
+            if (s.stopId() == stopId) {
+                return stopTable.get(s.stopName());
             }
         }
         return null;

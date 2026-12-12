@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.Arrays;
 
 // Binary min-heap priority queue with O(log V) decreaseKey for Dijkstra
 public class MinHeap {
@@ -11,7 +12,7 @@ public class MinHeap {
     public MinHeap(int maxStopId) {
         if (maxStopId < 0) throw new IllegalArgumentException("maxStopId cannot be negative");
         this.position = new int[maxStopId + 1];
-        for (int i = 0; i < position.length; i++) position[i] = -1; // Mark all absent
+        Arrays.fill(this.position, -1); // Mark all absent
     }
 
     private boolean validId(int id) {
@@ -42,10 +43,10 @@ public class MinHeap {
     // Removes and returns the minimum-cost stop
     public Node extractMin() {
         if (heap.isEmpty()) return null;
-        Node min = heap.get(0);
+        Node min = heap.getFirst();
         if (validId(min.stopId())) position[min.stopId()] = -1;
 
-        Node last = heap.remove(heap.size() - 1);
+        Node last = heap.removeLast();
         if (!heap.isEmpty()) {
             heap.set(0, last); // Move last node to root and restore heap order
             if (validId(last.stopId())) position[last.stopId()] = 0;
