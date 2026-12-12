@@ -12,50 +12,21 @@ public class DijkstraPlanner {
     }
 
     // Stores the final path, buses used, and total cost for one query
-    public static class RouteResult {
-        private final int startStopId;
-        private final int endStopId;
-        private final CostType costType;
-        private final double totalCost;
-        private final List<Integer> stopIds;
-        private final List<Road> roadsUsed;
-
-        public RouteResult(int startStopId, int endStopId, CostType costType,
-                           double totalCost, List<Integer> stopIds, List<Road> roadsUsed) {
-            this.startStopId = startStopId;
-            this.endStopId = endStopId;
-            this.costType = costType;
-            this.totalCost = totalCost;
-            this.stopIds = stopIds;
-            this.roadsUsed = roadsUsed;
+    public record RouteResult(
+            int startStopId,
+            int endStopId,
+            CostType costType,
+            double totalCost,
+            List<Integer> stopIds,
+            List<Road> roadsUsed
+    ) {
+        public RouteResult {
+            stopIds = (stopIds == null) ? List.of() : List.copyOf(stopIds);
+            roadsUsed = (roadsUsed == null) ? List.of() : List.copyOf(roadsUsed);
         }
 
         public boolean isReachable() {
-            return totalCost < Double.POSITIVE_INFINITY;
-        }
-
-        public int getStartStopId() {
-            return startStopId;
-        }
-
-        public int getEndStopId() {
-            return endStopId;
-        }
-
-        public CostType getCostType() {
-            return costType;
-        }
-
-        public double getTotalCost() {
-            return totalCost;
-        }
-
-        public List<Integer> getStopIds() {
-            return stopIds;
-        }
-
-        public List<Road> getRoadsUsed() {
-            return roadsUsed;
+            return totalCost < Double.POSITIVE_INFINITY && !stopIds.isEmpty();
         }
     }
 
@@ -98,7 +69,7 @@ public class DijkstraPlanner {
                 break;
             }
 
-            int currentStop = currentNode.stopId;
+            int currentStop = currentNode.stopId();
             // Stop early once the destination is popped as the minimum-cost stop
             if (currentStop == endStopId) {
                 break;
@@ -165,20 +136,20 @@ public class DijkstraPlanner {
 
     // Prints the stop sequence, bus route numbers, and total cost
     public void printRoute(RouteResult result, StopHashTable stopTable) {
-        String label = (result.getCostType() == CostType.TIME)
+        String label = (result.costType() == CostType.TIME)
                 ? "Travel Time (min)"
                 : "Fare (Rs.)";
 
         System.out.println("=== Best Route [" + label + "] ===");
-        System.out.println("From Stop " + result.getStartStopId() + " to Stop " + result.getEndStopId());
+        System.out.println("From Stop " + result.startStopId() + " to Stop " + result.endStopId());
 
         if (!result.isReachable()) {
             System.out.println("No open route found.");
             return;
         }
 
-        List<Integer> stops = result.getStopIds();
-        List<Road> roads = result.getRoadsUsed();
+        List<Integer> stops = result.stopIds();
+        List<Road> roads = result.roadsUsed();
 
         // Build readable stop chain (ID + town name)
         StringBuilder routeLine = new StringBuilder("Full Route: ");
@@ -205,10 +176,10 @@ public class DijkstraPlanner {
         }
         System.out.println(busesLine);
 
-        if (result.getCostType() == CostType.TIME) {
-            System.out.println("Total Cost: " + (int) result.getTotalCost() + " minutes");
+        if (result.costType() == CostType.TIME) {
+            System.out.println("Total Cost: " + (int) result.totalCost() + " minutes");
         } else {
-            System.out.println("Total Cost: Rs. " + result.getTotalCost());
+            System.out.println("Total Cost: Rs. " + result.totalCost());
         }
     }
 
