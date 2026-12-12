@@ -1,10 +1,12 @@
 import java.util.ArrayList;
+import java.util.Locale;
 
 // Custom hash table using separate chaining to look up Stop objects by name
 public class StopHashTable {
 
-    // Stores one normalized stop-name key and its matching Stop object inside a bucket
+    // Stores a stop name and its matching Stop object
     private static class Entry {
+
         final String key;
         Stop value;
 
@@ -14,69 +16,92 @@ public class StopHashTable {
         }
     }
 
+    // ArrayList containing the hash table buckets
     private final ArrayList<ArrayList<Entry>> buckets;
 
+    // Creates the hash table with the given capacity
     public StopHashTable(int capacity) {
+
         if (capacity <= 0) {
             throw new IllegalArgumentException("Capacity must be positive");
         }
-        // Initialize each bucket list so collisions can chain cleanly
+
         buckets = new ArrayList<>(capacity);
+
         for (int i = 0; i < capacity; i++) {
             buckets.add(new ArrayList<>());
         }
     }
 
-    // Standardizes lookup keys so spacing and letter case do not cause misses
+    // Converts stop names into a consistent format
     private String normalize(String stopName) {
+
         if (stopName == null) {
             return "";
         }
-        return stopName.trim().toLowerCase();
+
+        return stopName.trim().toLowerCase(Locale.ROOT);
     }
 
-    // Custom hash function: rolling prime multiplier (31) mapped safely into 0..size-1
+    // Calculates the bucket index using a custom hash function
     private int getBucketIndex(String key) {
+
         int hash = 0;
+
         for (int i = 0; i < key.length(); i++) {
             hash = hash * 31 + key.charAt(i);
         }
-        // floorMod avoids negative array indices when int overflow wraps negative
+
+        // Ensures the bucket index is never negative
         return Math.floorMod(hash, buckets.size());
     }
 
-    // Inserts a new stop entry or updates value in place if the key already exists
+    // Inserts a stop or updates an existing entry
     public void put(String stopName, Stop stop) {
+
         if (stopName == null || stop == null) {
             return;
         }
+
         String key = normalize(stopName);
         int index = getBucketIndex(key);
+
         ArrayList<Entry> bucket = buckets.get(index);
 
+        // Check whether the key already exists
         for (Entry entry : bucket) {
+
             if (entry.key.equals(key)) {
                 entry.value = stop;
                 return;
             }
         }
+
+        // Add a new entry if the key does not exist
         bucket.add(new Entry(key, stop));
     }
 
-    // Returns the matching Stop for stopName, or null if not found
+    // Searches for a stop by name
     public Stop get(String stopName) {
+
         if (stopName == null) {
             return null;
         }
+
         String key = normalize(stopName);
         int index = getBucketIndex(key);
+
         ArrayList<Entry> bucket = buckets.get(index);
 
+        // Search through the bucket
         for (Entry entry : bucket) {
+
             if (entry.key.equals(key)) {
                 return entry.value;
             }
         }
+
+        // Return null if the stop is not found
         return null;
     }
 }
