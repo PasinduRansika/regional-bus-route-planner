@@ -1,6 +1,7 @@
 import java.util.ArrayList;
 import java.util.List;
 
+// Sorts reachable stops by shortest travel time or fare using custom Merge Sort
 public class ReachableStopSorter {
 
     // Immutable record holding one reachable stop and its shortest travel time or fare
@@ -8,6 +9,9 @@ public class ReachableStopSorter {
 
     // Public entry point: sorts a copy of the list by cost in ascending order
     public List<ReachableStop> sortByCost(List<ReachableStop> items) {
+        if (items == null || items.isEmpty()) {
+            return new ArrayList<>();
+        }
         List<ReachableStop> result = new ArrayList<>(items);
         if (result.size() <= 1) {
             return result;
@@ -73,7 +77,7 @@ public class ReachableStopSorter {
         System.out.println("=== Reachable Stops from Stop " + startStopId
                 + " Sorted by " + modeLabel + " ===");
 
-        if (sortedStops.isEmpty()) {
+        if (sortedStops == null || sortedStops.isEmpty()) {
             System.out.println("No reachable stops found.");
             return;
         }

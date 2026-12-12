@@ -1,131 +1,101 @@
 import java.util.ArrayList;
-import java.util.Arrays;
 
-// Custom binary min-heap for (stopId, cost) pairs used by Dijkstra's algorithm
+// Binary min-heap priority queue with O(log V) decreaseKey for Dijkstra
 public class MinHeap {
 
-    // Immutable record representing a stop and its current shortest cost in the heap
     public record Node(int stopId, double cost) { }
 
-    private final ArrayList<Node> heap;
-    private final int[] position; // Maps stopId -> index in heap (-1 if not in heap)
+    private final ArrayList<Node> heap = new ArrayList<>();
+    private final int[] position; // Maps stopId -> heap index (-1 if not in heap)
 
     public MinHeap(int maxStopId) {
-        if (maxStopId < 0) {
-            throw new IllegalArgumentException("maxStopId cannot be negative");
-        }
-        this.heap = new ArrayList<>();
+        if (maxStopId < 0) throw new IllegalArgumentException("maxStopId cannot be negative");
         this.position = new int[maxStopId + 1];
-        Arrays.fill(this.position, -1); // Start with all stops marked absent
+        for (int i = 0; i < position.length; i++) position[i] = -1; // Mark all absent
+    }
+
+    private boolean validId(int id) {
+        return id >= 0 && id < position.length; // Bounds check for stopId
     }
 
     public boolean isEmpty() {
         return heap.isEmpty();
     }
 
-    // Checks bounds and whether stopId currently sits inside the heap
     public boolean contains(int stopId) {
-        return stopId >= 0 && stopId < position.length && position[stopId] != -1;
+        return validId(stopId) && position[stopId] != -1;
     }
 
-    // Inserts a new stop or lowers its cost if it is already present
+    // Inserts a new stop or lowers its cost if already present
     public void insert(int stopId, double cost) {
+        if (!validId(stopId)) return;
         if (contains(stopId)) {
             decreaseKey(stopId, cost);
             return;
         }
-
-        Node node = new Node(stopId, cost);
-        heap.add(node); // Place new node at the end to keep tree complete
-        int currentIndex = heap.size() - 1;
-        position[stopId] = currentIndex;
-        siftUp(currentIndex); // Restore min-heap order upward
+        heap.add(new Node(stopId, cost)); // Append at end to keep tree complete
+        int idx = heap.size() - 1;
+        position[stopId] = idx;
+        siftUp(idx);
     }
 
-    // Removes and returns the node with the smallest cost (at index 0)
+    // Removes and returns the minimum-cost stop
     public Node extractMin() {
-        if (heap.isEmpty()) {
-            return null;
-        }
+        if (heap.isEmpty()) return null;
+        Node min = heap.get(0);
+        if (validId(min.stopId())) position[min.stopId()] = -1;
 
-        Node minNode = heap.get(0);
-        position[minNode.stopId()] = -1; // Mark extracted stop as no longer in heap
-
-        int lastIndex = heap.size() - 1;
-        Node lastNode = heap.remove(lastIndex);
-
+        Node last = heap.remove(heap.size() - 1);
         if (!heap.isEmpty()) {
-            // Move last element to root and push down to restore heap property
-            heap.set(0, lastNode);
-            position[lastNode.stopId()] = 0;
+            heap.set(0, last); // Move last node to root and restore heap order
+            if (validId(last.stopId())) position[last.stopId()] = 0;
             siftDown(0);
         }
-
-        return minNode;
+        return min;
     }
 
-    // Lowers a stop's cost via a new Node record and bubbles it up if improved
+    // Lowers a stop's cost and bubbles it up if smaller
     public void decreaseKey(int stopId, double newCost) {
-        if (!contains(stopId)) {
-            return;
-        }
-
-        int index = position[stopId]; // O(1) lookup of current heap index
-        Node currentNode = heap.get(index);
-
-        if (newCost < currentNode.cost()) {
-            heap.set(index, new Node(stopId, newCost));
-            siftUp(index);
+        if (!contains(stopId)) return;
+        int idx = position[stopId];
+        if (idx < 0 || idx >= heap.size()) return;
+        if (newCost < heap.get(idx).cost()) {
+            heap.set(idx, new Node(stopId, newCost));
+            siftUp(idx);
         }
     }
 
-    // Swaps node upward while its cost is smaller than its parent's cost
-    private void siftUp(int index) {
-        while (index > 0) {
-            int parentIndex = (index - 1) / 2;
-            if (heap.get(index).cost() < heap.get(parentIndex).cost()) {
-                swap(index, parentIndex);
-                index = parentIndex;
-            } else {
-                break;
-            }
+    // Moves smaller node up toward root
+    private void siftUp(int i) {
+        while (i > 0) {
+            int parent = (i - 1) / 2;
+            if (heap.get(i).cost() < heap.get(parent).cost()) {
+                swap(i, parent);
+                i = parent;
+            } else break;
         }
     }
 
-    // Swaps node downward with the smaller child until heap order holds
-    private void siftDown(int index) {
+    // Moves larger parent down below smaller child
+    private void siftDown(int i) {
         int size = heap.size();
-
         while (true) {
-            int left = 2 * index + 1;
-            int right = 2 * index + 2;
-            int smallest = index;
-
-            if (left < size && heap.get(left).cost() < heap.get(smallest).cost()) {
-                smallest = left;
-            }
-            if (right < size && heap.get(right).cost() < heap.get(smallest).cost()) {
-                smallest = right;
-            }
-
-            if (smallest != index) {
-                swap(index, smallest);
-                index = smallest;
-            } else {
-                break;
-            }
+            int left = 2 * i + 1, right = 2 * i + 2, smallest = i;
+            if (left < size && heap.get(left).cost() < heap.get(smallest).cost()) smallest = left;
+            if (right < size && heap.get(right).cost() < heap.get(smallest).cost()) smallest = right;
+            if (smallest != i) {
+                swap(i, smallest);
+                i = smallest;
+            } else break;
         }
     }
 
-    // Swaps two heap slots and keeps position[] synchronized
+    // Swaps two heap nodes and updates their position[] indices
     private void swap(int i, int j) {
-        Node first = heap.get(i);
-        Node second = heap.get(j);
-
-        heap.set(i, second);
-        heap.set(j, first);
-
-        position[first.stopId()] = j;
-        position[second.stopId()] = i;
+        Node a = heap.get(i), b = heap.get(j);
+        heap.set(i, b);
+        heap.set(j, a);
+        if (validId(a.stopId())) position[a.stopId()] = j;
+        if (validId(b.stopId())) position[b.stopId()] = i;
     }
 }
