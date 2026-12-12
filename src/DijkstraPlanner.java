@@ -1,30 +1,17 @@
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
+// Finds shortest route by travel time or fare using the custom MinHeap
 public class DijkstraPlanner {
 
-    // Lets the caller optimize either travel time (minutes) or bus fare (Rs.)
-    public enum CostType {
-        TIME,
-        FARE
-    }
+    public enum CostType { TIME, FARE }
 
-    // Stores the final path, buses used, and total cost for one query
+    // Immutable result holding the path, roads taken, and total cost
     public record RouteResult(
-            int startStopId,
-            int endStopId,
-            CostType costType,
-            double totalCost,
-            List<Integer> stopIds,
-            List<Road> roadsUsed
+            int startStopId, int endStopId, CostType costType,
+            double totalCost, List<Integer> stopIds, List<Road> roadsUsed
     ) {
-        public RouteResult {
-            stopIds = (stopIds == null) ? List.of() : List.copyOf(stopIds);
-            roadsUsed = (roadsUsed == null) ? List.of() : List.copyOf(roadsUsed);
-        }
-
         public boolean isReachable() {
             return totalCost < Double.POSITIVE_INFINITY && !stopIds.isEmpty();
         }
@@ -38,108 +25,81 @@ public class DijkstraPlanner {
         this.maxStopId = maxStopId;
     }
 
-    // Picks timeMin or fareRs as the edge weight depending on the chosen mode
-    private double getRoadCost(Road road, CostType costType) {
-        if (costType == CostType.TIME) {
-            return road.getTimeMin();
-        }
-        return road.getFareRs();
-    }
-
     public RouteResult findBestRoute(int startStopId, int endStopId, CostType costType) {
-        // Shortest known cost from startStopId to each stop
+        ArrayList<Integer> emptyStops = new ArrayList<>();
+        ArrayList<Road> emptyRoads = new ArrayList<>();
+
+        // Reject out-of-range stop IDs
+        if (startStopId < 0 || startStopId > maxStopId || endStopId < 0 || endStopId > maxStopId) {
+            return new RouteResult(startStopId, endStopId, costType, Double.POSITIVE_INFINITY, emptyStops, emptyRoads);
+        }
+
+        // Already at destination stop
+        if (startStopId == endStopId) {
+            emptyStops.add(startStopId);
+            return new RouteResult(startStopId, endStopId, costType, 0.0, emptyStops, emptyRoads);
+        }
+
         double[] dist = new double[maxStopId + 1];
-        // Previous stop and road used to reach each stop (for rebuilding the path)
         int[] prevStop = new int[maxStopId + 1];
         Road[] prevRoad = new Road[maxStopId + 1];
-
         Arrays.fill(dist, Double.POSITIVE_INFINITY);
         Arrays.fill(prevStop, -1);
 
-        // Cost to reach the starting stop from itself is 0
         dist[startStopId] = 0.0;
-
         MinHeap heap = new MinHeap(maxStopId);
         heap.insert(startStopId, 0.0);
 
         while (!heap.isEmpty()) {
-            // Always expand the unvisited stop with the smallest cost so far
-            MinHeap.Node currentNode = heap.extractMin();
-            if (currentNode == null) {
-                break;
-            }
+            // Pop stop with lowest current cost
+            MinHeap.Node current = heap.extractMin();
+            if (current == null) break;
+            int u = current.stopId();
+            if (u == endStopId) break; // Found shortest path to target
 
-            int currentStop = currentNode.stopId();
-            // Stop early once the destination is popped as the minimum-cost stop
-            if (currentStop == endStopId) {
-                break;
-            }
+            for (Road road : graph.getRoadsFrom(u)) {
+                if (road.isClosed()) continue; // Skip closed roads for R
 
-            for (Road road : graph.getRoadsFrom(currentStop)) {
-                // Skip roads closed under the R-based network rule
-                if (road.isClosed()) {
-                    continue;
-                }
+                int v = (road.getStopA() == u) ? road.getStopB() : road.getStopA();
+                if (v < 0 || v > maxStopId) continue;
 
-                // Since roads are two-way, pick whichever end is not currentStop
-                int nextStop = (road.getStopA() == currentStop)
-                        ? road.getStopB()
-                        : road.getStopA();
+                double weight = (costType == CostType.TIME) ? road.getTimeMin() : road.getFareRs();
+                double nextCost = dist[u] + weight;
 
-                if (nextStop < 0 || nextStop > maxStopId) {
-                    continue;
-                }
-
-                double edgeCost = getRoadCost(road, costType);
-                double newCost = dist[currentStop] + edgeCost;
-
-                // Relax edge if going through currentStop gives a cheaper/faster route
-                if (newCost < dist[nextStop]) {
-                    dist[nextStop] = newCost;
-                    prevStop[nextStop] = currentStop;
-                    prevRoad[nextStop] = road;
-
-                    // Update existing heap entry or insert if seen for the first time
-                    if (heap.contains(nextStop)) {
-                        heap.decreaseKey(nextStop, newCost);
+                // Relax edge if a cheaper/faster path is found
+                if (nextCost < dist[v]) {
+                    dist[v] = nextCost;
+                    prevStop[v] = u;
+                    prevRoad[v] = road;
+                    if (heap.contains(v)) {
+                        heap.decreaseKey(v, nextCost);
                     } else {
-                        heap.insert(nextStop, newCost);
+                        heap.insert(v, nextCost);
                     }
                 }
             }
         }
 
-        // Destination was never reached via open roads
         if (dist[endStopId] == Double.POSITIVE_INFINITY) {
-            return new RouteResult(
-                    startStopId, endStopId, costType,
-                    Double.POSITIVE_INFINITY, Collections.emptyList(), Collections.emptyList()
-            );
+            return new RouteResult(startStopId, endStopId, costType, Double.POSITIVE_INFINITY, emptyStops, emptyRoads);
         }
 
-        // Walk backward from endStopId to startStopId, then reverse to get forward order
-        List<Integer> stopIds = new ArrayList<>();
-        List<Road> roadsUsed = new ArrayList<>();
-
+        // Rebuild path and roads from end back to start
+        ArrayList<Integer> path = new ArrayList<>();
+        ArrayList<Road> roads = new ArrayList<>();
         for (int at = endStopId; at != -1; at = prevStop[at]) {
-            stopIds.add(at);
+            path.add(0, at);
             if (prevRoad[at] != null) {
-                roadsUsed.add(prevRoad[at]);
+                roads.add(0, prevRoad[at]);
             }
         }
 
-        Collections.reverse(stopIds);
-        Collections.reverse(roadsUsed);
-
-        return new RouteResult(startStopId, endStopId, costType, dist[endStopId], stopIds, roadsUsed);
+        return new RouteResult(startStopId, endStopId, costType, dist[endStopId], path, roads);
     }
 
-    // Prints the stop sequence, bus route numbers, and total cost
+    // Prints full route, buses used, and total cost
     public void printRoute(RouteResult result, StopHashTable stopTable) {
-        String label = (result.costType() == CostType.TIME)
-                ? "Travel Time (min)"
-                : "Fare (Rs.)";
-
+        String label = (result.costType() == CostType.TIME) ? "Travel Time (min)" : "Fare (Rs.)";
         System.out.println("=== Best Route [" + label + "] ===");
         System.out.println("From Stop " + result.startStopId() + " to Stop " + result.endStopId());
 
@@ -148,33 +108,24 @@ public class DijkstraPlanner {
             return;
         }
 
+        StringBuilder route = new StringBuilder("Full Route: ");
         List<Integer> stops = result.stopIds();
-        List<Road> roads = result.roadsUsed();
-
-        // Build readable stop chain (ID + town name)
-        StringBuilder routeLine = new StringBuilder("Full Route: ");
         for (int i = 0; i < stops.size(); i++) {
             int id = stops.get(i);
-            Stop stop = findStopById(id, stopTable);
-            String name = (stop != null) ? stop.getStopName() : ("Stop " + id);
-            routeLine.append(id).append(" (").append(name).append(")");
-            if (i < stops.size() - 1) {
-                routeLine.append(" -> ");
-            }
+            Stop s = findStopById(id, stopTable);
+            route.append(id).append(" (").append(s != null ? s.getStopName() : "Stop " + id).append(")");
+            if (i < stops.size() - 1) route.append(" -> ");
         }
-        System.out.println(routeLine);
+        System.out.println(route);
 
-        // List the bus route number and road ID for each hop
-        StringBuilder busesLine = new StringBuilder("Buses to take: ");
+        StringBuilder buses = new StringBuilder("Buses to take: ");
+        List<Road> roads = result.roadsUsed();
         for (int i = 0; i < roads.size(); i++) {
             Road r = roads.get(i);
-            busesLine.append("Route ").append(r.getRouteNo())
-                    .append(" (Road ").append(r.getRoadId()).append(")");
-            if (i < roads.size() - 1) {
-                busesLine.append(", ");
-            }
+            buses.append("Route ").append(r.getRouteNo()).append(" (Road ").append(r.getRoadId()).append(")");
+            if (i < roads.size() - 1) buses.append(", ");
         }
-        System.out.println(busesLine);
+        System.out.println(buses);
 
         if (result.costType() == CostType.TIME) {
             System.out.println("Total Cost: " + (int) result.totalCost() + " minutes");
@@ -183,11 +134,9 @@ public class DijkstraPlanner {
         }
     }
 
-    // Uses StopHashTable to fetch the Stop object by looking up its name
+    // Looks up Stop via StopHashTable using its name
     private Stop findStopById(int stopId, StopHashTable stopTable) {
-        if (stopTable == null) {
-            return null;
-        }
+        if (stopTable == null) return null;
         for (Stop s : DataLoader.getStops()) {
             if (s.getStopId() == stopId) {
                 return stopTable.get(s.getStopName());
