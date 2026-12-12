@@ -15,10 +15,13 @@ public class Road {
         if (fareRs < 0) {
             throw new IllegalArgumentException("fareRs cannot be negative: " + fareRs);
         }
+        if (routeNo == null || routeNo.trim().isEmpty()) {
+            throw new IllegalArgumentException("routeNo cannot be null or blank");
+        }
         this.roadId = roadId;
         this.stopA = stopA;
         this.stopB = stopB;
-        this.routeNo = routeNo;
+        this.routeNo = routeNo.trim();
         this.timeMin = timeMin;
         this.fareRs = fareRs;
         this.isClosed = false;

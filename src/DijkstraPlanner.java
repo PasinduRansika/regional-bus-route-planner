@@ -29,12 +29,12 @@ public class DijkstraPlanner {
         ArrayList<Integer> emptyStops = new ArrayList<>();
         ArrayList<Road> emptyRoads = new ArrayList<>();
 
-        // Reject out-of-range stop IDs
+        // Reject out-of-range start or destination stop IDs
         if (startStopId < 0 || startStopId > maxStopId || endStopId < 0 || endStopId > maxStopId) {
             return unreachableResult(startStopId, endStopId, costType, emptyStops, emptyRoads);
         }
 
-        // Already at destination stop
+        // Return zero-cost route when already at destination stop
         if (startStopId == endStopId) {
             emptyStops.add(startStopId);
             return new RouteResult(startStopId, endStopId, costType, 0.0, emptyStops, emptyRoads);
@@ -102,7 +102,7 @@ public class DijkstraPlanner {
         return new RouteResult(startStopId, endStopId, costType, Double.POSITIVE_INFINITY, emptyStops, emptyRoads);
     }
 
-    // Prints full route, buses used, and total cost
+    // Prints full route, buses used, and total cost using direct stopId -> Stop lookup
     public void printRoute(RouteResult result, StopHashTable stopTable) {
         String label = (result.costType() == CostType.TIME) ? "Travel Time (min)" : "Fare (Rs.)";
         System.out.println("=== Best Route [" + label + "] ===");
@@ -113,11 +113,13 @@ public class DijkstraPlanner {
             return;
         }
 
+        Stop[] stopsById = buildStopLookup(stopTable);
+
         StringBuilder route = new StringBuilder("Full Route: ");
         List<Integer> stops = result.stopIds();
         for (int i = 0; i < stops.size(); i++) {
             int id = stops.get(i);
-            Stop s = findStopById(id, stopTable);
+            Stop s = (id >= 0 && id < stopsById.length) ? stopsById[id] : null;
             route.append(id).append(" (").append(s != null ? s.stopName() : "Stop " + id).append(")");
             if (i < stops.size() - 1) route.append(" -> ");
         }
@@ -139,14 +141,16 @@ public class DijkstraPlanner {
         }
     }
 
-    // Looks up Stop via StopHashTable using its name
-    private Stop findStopById(int stopId, StopHashTable stopTable) {
-        if (stopTable == null) return null;
+    // Maps stopId -> Stop in O(V) once per print call for O(1) lookup per printed stop
+    private Stop[] buildStopLookup(StopHashTable stopTable) {
+        Stop[] lookup = new Stop[maxStopId + 1];
         for (Stop s : DataLoader.getStops()) {
-            if (s.stopId() == stopId) {
-                return stopTable.get(s.stopName());
+            int id = s.stopId();
+            if (id >= 0 && id <= maxStopId) {
+                Stop verified = (stopTable != null) ? stopTable.get(s.stopName()) : s;
+                lookup[id] = (verified != null) ? verified : s;
             }
         }
-        return null;
+        return lookup;
     }
 }

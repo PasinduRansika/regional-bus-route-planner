@@ -99,4 +99,8 @@ public class MinHeap {
         if (validId(a.stopId())) position[a.stopId()] = j;
         if (validId(b.stopId())) position[b.stopId()] = i;
     }
+
+    public int size() {
+        return heap.size();
+    }
 }

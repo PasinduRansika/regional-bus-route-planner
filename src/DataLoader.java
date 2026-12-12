@@ -10,7 +10,6 @@ public class DataLoader {
     private static final ArrayList<Road> roads = new ArrayList<>();
 
     public static void loadStops() throws IOException {
-        // Clear existing entries so reloading does not duplicate stops
         stops.clear();
 
         try (FileReader fr = new FileReader("data/stops.csv");
@@ -19,23 +18,31 @@ public class DataLoader {
             br.readLine(); // Skip CSV header
 
             String line;
+            int lineNumber = 1;
             while ((line = br.readLine()) != null) {
+                lineNumber++;
                 if (line.trim().isEmpty()) {
                     continue;
                 }
                 String[] data = line.split(",");
+                if (data.length < 3) {
+                    System.out.println("# Skipping malformed stop row at line " + lineNumber + " #");
+                    continue;
+                }
 
-                int stopId = Integer.parseInt(data[0].trim());
-                String stopName = data[1].trim();
-                String districtName = data[2].trim();
-
-                stops.add(new Stop(stopId, stopName, districtName));
+                try {
+                    int stopId = Integer.parseInt(data[0].trim());
+                    String stopName = data[1].trim();
+                    String districtName = data[2].trim();
+                    stops.add(new Stop(stopId, stopName, districtName));
+                } catch (NumberFormatException e) {
+                    System.out.println("# Skipping invalid number in stop row at line " + lineNumber + " #");
+                }
             }
         }
     }
 
     public static void loadRoads(int r) throws IOException {
-        // Clear existing entries so reloading does not duplicate roads
         roads.clear();
 
         int congestionDivisor = (r % 4) + 3;
@@ -48,33 +55,40 @@ public class DataLoader {
             br.readLine(); // Skip CSV header
 
             String line;
+            int lineNumber = 1;
             while ((line = br.readLine()) != null) {
+                lineNumber++;
                 if (line.trim().isEmpty()) {
                     continue;
                 }
                 String[] data = line.split(",");
-
-                int roadId = Integer.parseInt(data[0].trim());
-                int stopA = Integer.parseInt(data[1].trim());
-                int stopB = Integer.parseInt(data[2].trim());
-                String routeNo = data[3].trim();
-                int timeMin = Integer.parseInt(data[4].trim());
-                double fareRs = Double.parseDouble(data[5].trim());
-
-                // Apply congestion rule before creating the Road object
-                int effectiveTimeMin = timeMin;
-                if (roadId % congestionDivisor == 0) {
-                    effectiveTimeMin += congestionExtraMinutes;
+                if (data.length < 6) {
+                    System.out.println("# Skipping malformed road row at line " + lineNumber + " #");
+                    continue;
                 }
 
-                Road road = new Road(roadId, stopA, stopB, routeNo, effectiveTimeMin, fareRs);
+                try {
+                    int roadId = Integer.parseInt(data[0].trim());
+                    int stopA = Integer.parseInt(data[1].trim());
+                    int stopB = Integer.parseInt(data[2].trim());
+                    String routeNo = data[3].trim();
+                    int timeMin = Integer.parseInt(data[4].trim());
+                    double fareRs = Double.parseDouble(data[5].trim());
 
-                // Apply closed-road rule based on the last digit of R
-                if (roadId % 10 == closedLastDigit) {
-                    road.setClosed(true);
+                    int effectiveTimeMin = timeMin;
+                    if (roadId % congestionDivisor == 0) {
+                        effectiveTimeMin += congestionExtraMinutes;
+                    }
+
+                    Road road = new Road(roadId, stopA, stopB, routeNo, effectiveTimeMin, fareRs);
+                    if (roadId % 10 == closedLastDigit) {
+                        road.setClosed(true);
+                    }
+
+                    roads.add(road);
+                } catch (IllegalArgumentException e) {
+                    System.out.println("# Skipping invalid road row at line " + lineNumber + ": " + e.getMessage() + " #");
                 }
-
-                roads.add(road);
             }
         }
     }
