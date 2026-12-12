@@ -3,40 +3,39 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 
+// Loads stops and roads from CSV and applies R-based road closures and congestion
 public class DataLoader {
 
-    private static ArrayList<Stop> stops = new ArrayList<>();
-    private static ArrayList<Road> roads = new ArrayList<>();
+    private static final ArrayList<Stop> stops = new ArrayList<>();
+    private static final ArrayList<Road> roads = new ArrayList<>();
 
     public static void loadStops() throws IOException {
-
-        // clear the list before loading to avoid duplicates
+        // Clear existing entries so reloading does not duplicate stops
         stops.clear();
 
         try (FileReader fr = new FileReader("data/stops.csv");
              BufferedReader br = new BufferedReader(fr)) {
 
-            br.readLine(); // Skip the CSV header
+            br.readLine(); // Skip CSV header
 
             String line;
-
             while ((line = br.readLine()) != null) {
-
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
                 String[] data = line.split(",");
 
-                int stopId = Integer.parseInt(data[0]);
-                String stopName = data[1];
-                String districtName = data[2];
+                int stopId = Integer.parseInt(data[0].trim());
+                String stopName = data[1].trim();
+                String districtName = data[2].trim();
 
-                Stop stop = new Stop(stopId, stopName, districtName);
-                stops.add(stop);
+                stops.add(new Stop(stopId, stopName, districtName));
             }
         }
     }
 
     public static void loadRoads(int r) throws IOException {
-
-        // clear the list before loading to avoid duplicates
+        // Clear existing entries so reloading does not duplicate roads
         roads.clear();
 
         int congestionDivisor = (r % 4) + 3;
@@ -46,21 +45,23 @@ public class DataLoader {
         try (FileReader fr = new FileReader("data/roads.csv");
              BufferedReader br = new BufferedReader(fr)) {
 
-            br.readLine(); // Skip the CSV header
+            br.readLine(); // Skip CSV header
 
             String line;
-
             while ((line = br.readLine()) != null) {
-
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
                 String[] data = line.split(",");
 
-                int roadId = Integer.parseInt(data[0]);
-                int stopA = Integer.parseInt(data[1]);
-                int stopB = Integer.parseInt(data[2]);
-                String routeNo = data[3];
-                int timeMin = Integer.parseInt(data[4]);
-                double fareRs = Double.parseDouble(data[5]);
+                int roadId = Integer.parseInt(data[0].trim());
+                int stopA = Integer.parseInt(data[1].trim());
+                int stopB = Integer.parseInt(data[2].trim());
+                String routeNo = data[3].trim();
+                int timeMin = Integer.parseInt(data[4].trim());
+                double fareRs = Double.parseDouble(data[5].trim());
 
+                // Apply congestion rule before creating the Road object
                 int effectiveTimeMin = timeMin;
                 if (roadId % congestionDivisor == 0) {
                     effectiveTimeMin += congestionExtraMinutes;
@@ -68,6 +69,7 @@ public class DataLoader {
 
                 Road road = new Road(roadId, stopA, stopB, routeNo, effectiveTimeMin, fareRs);
 
+                // Apply closed-road rule based on the last digit of R
                 if (roadId % 10 == closedLastDigit) {
                     road.setClosed(true);
                 }
@@ -77,7 +79,6 @@ public class DataLoader {
         }
     }
 
-    // Getters provide controlled access to stops and roads
     public static ArrayList<Stop> getStops() {
         return stops;
     }

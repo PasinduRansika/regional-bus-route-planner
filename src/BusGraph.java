@@ -1,16 +1,16 @@
 import java.util.ArrayList;
 
-// Adjacency-list representation of the bus network graph
+// Adjacency-list representation of the two-way bus network graph
 public class BusGraph {
 
-    // Index = stopId; each bucket holds all Road edges connected to that stop
-    private ArrayList<ArrayList<Road>> adjacencyList;
+    // Index = stopId; each bucket holds all Road edges incident to that stop
+    private final ArrayList<ArrayList<Road>> adjacencyList;
 
     public BusGraph(int maxStopId) {
         if (maxStopId < 0) {
             throw new IllegalArgumentException("maxStopId cannot be negative");
         }
-        // Pre-allocate slots for stop IDs 0..maxStopId
+        // Pre-allocate slots for stop IDs from 0 to maxStopId
         adjacencyList = new ArrayList<>(maxStopId + 1);
         for (int i = 0; i <= maxStopId; i++) {
             adjacencyList.add(new ArrayList<>());
@@ -24,7 +24,7 @@ public class BusGraph {
         }
     }
 
-    // Registers an undirected road in both endpoint adjacency lists
+    // Adds a two-way road to both endpoint adjacency lists
     public void addRoad(Road road) {
         if (road == null) {
             return;
@@ -39,7 +39,7 @@ public class BusGraph {
         adjacencyList.get(stopB).add(road);
     }
 
-    // Returns incident roads for stopId, or an empty list if stopId is out of range
+    // Returns incident roads for stopId, or an empty list if out of bounds
     public ArrayList<Road> getRoadsFrom(int stopId) {
         if (stopId < 0 || stopId >= adjacencyList.size()) {
             return new ArrayList<>();
