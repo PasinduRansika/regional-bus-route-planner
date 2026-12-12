@@ -9,15 +9,31 @@ public class Road {
     private boolean isClosed;
 
     public Road(int roadId, int stopA, int stopB, String routeNo, int timeMin, double fareRs) {
+
+        if (roadId < 0) {
+            throw new IllegalArgumentException("roadId cannot be negative");
+        }
+
+        if (stopA < 0 || stopB < 0) {
+            throw new IllegalArgumentException("Stop IDs cannot be negative");
+        }
+
+        if (stopA == stopB) {
+            throw new IllegalArgumentException("A road must connect two different stops");
+        }
+
         if (timeMin < 0) {
             throw new IllegalArgumentException("timeMin cannot be negative: " + timeMin);
         }
-        if (fareRs < 0) {
-            throw new IllegalArgumentException("fareRs cannot be negative: " + fareRs);
+
+        if (fareRs < 0 || !Double.isFinite(fareRs)) {
+            throw new IllegalArgumentException("fareRs must be a valid non-negative number");
         }
+
         if (routeNo == null || routeNo.trim().isEmpty()) {
             throw new IllegalArgumentException("routeNo cannot be null or blank");
         }
+
         this.roadId = roadId;
         this.stopA = stopA;
         this.stopB = stopB;
@@ -65,7 +81,9 @@ public class Road {
     @Override
     public String toString() {
         String status = isClosed ? "CLOSED" : "OPEN";
+
         return "Road " + roadId + " [Route " + routeNo + ": Stop " + stopA
-                + " <-> Stop " + stopB + ", " + timeMin + " min, Rs. " + fareRs + ", " + status + "]";
+                + " <-> Stop " + stopB + ", " + timeMin + " min, Rs. "
+                + fareRs + ", " + status + "]";
     }
 }
