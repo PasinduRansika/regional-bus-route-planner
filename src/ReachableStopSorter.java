@@ -3,18 +3,8 @@ import java.util.List;
 
 public class ReachableStopSorter {
 
-    // Holds one reachable stop and its shortest travel time or fare from the start stop
-    public static class ReachableStop {
-        public final int stopId;
-        public final String stopName;
-        public final double cost;
-
-        public ReachableStop(int stopId, String stopName, double cost) {
-            this.stopId = stopId;
-            this.stopName = stopName;
-            this.cost = cost;
-        }
-    }
+    // Immutable record holding one reachable stop and its shortest travel time or fare
+    public record ReachableStop(int stopId, String stopName, double cost) { }
 
     // Public entry point: sorts a copy of the list by cost in ascending order
     public List<ReachableStop> sortByCost(List<ReachableStop> items) {
@@ -47,7 +37,7 @@ public class ReachableStopSorter {
 
         while (i <= mid && j <= right) {
             // <= keeps items with equal cost in their original relative order
-            if (list.get(i).cost <= list.get(j).cost) {
+            if (list.get(i).cost() <= list.get(j).cost()) {
                 merged.add(list.get(i));
                 i++;
             } else {
@@ -89,8 +79,8 @@ public class ReachableStopSorter {
         }
 
         for (ReachableStop entry : sortedStops) {
-            System.out.println("Stop " + entry.stopId + " (" + entry.stopName + ") -> "
-                    + entry.cost + unit);
+            System.out.println("Stop " + entry.stopId() + " (" + entry.stopName() + ") -> "
+                    + entry.cost() + unit);
         }
     }
 }
