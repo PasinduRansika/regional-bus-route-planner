@@ -52,16 +52,11 @@ public class Road {
         this.isClosed = closed;
     }
 
+    // Friendly display text for road details
     @Override
     public String toString() {
-        return "Road{" +
-                "roadId=" + roadId +
-                ", stopA=" + stopA +
-                ", stopB=" + stopB +
-                ", routeNo='" + routeNo + '\'' +
-                ", timeMin=" + timeMin +
-                ", fareRs=" + fareRs +
-                ", isClosed=" + isClosed +
-                '}';
+        String status = isClosed ? "CLOSED" : "OPEN";
+        return "Road " + roadId + " [Route " + routeNo + ": Stop " + stopA
+                + " <-> Stop " + stopB + ", " + timeMin + " min, Rs. " + fareRs + ", " + status + "]";
     }
 }

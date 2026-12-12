@@ -25,10 +25,6 @@ public class Stop {
 
     @Override
     public String toString() {
-        return "Stop{" +
-                "stopId=" + stopId +
-                ", stopName='" + stopName + '\'' +
-                ", districtName='" + districtName + '\'' +
-                '}';
+        return stopName + " (ID: " + stopId + ", District: " + districtName + ")";
     }
 }
