@@ -1,14 +1,20 @@
 public class Road {
 
-    private int roadId;
-    private int stopA;
-    private int stopB;
-    private String routeNo;
-    private int timeMin;
-    private double fareRs;
+    private final int roadId;
+    private final int stopA;
+    private final int stopB;
+    private final String routeNo;
+    private final int timeMin;
+    private final double fareRs;
     private boolean isClosed;
 
     public Road(int roadId, int stopA, int stopB, String routeNo, int timeMin, double fareRs) {
+        if (timeMin < 0) {
+            throw new IllegalArgumentException("timeMin cannot be negative: " + timeMin);
+        }
+        if (fareRs < 0) {
+            throw new IllegalArgumentException("fareRs cannot be negative: " + fareRs);
+        }
         this.roadId = roadId;
         this.stopA = stopA;
         this.stopB = stopB;
