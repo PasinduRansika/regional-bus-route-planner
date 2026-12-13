@@ -1,26 +1,25 @@
 import java.util.ArrayList;
 
-// Adjacency-list representation of the two-way bus network graph
+// Directed adjacency list: each two-way road becomes two directed edges
 public class BusGraph {
 
-    private final ArrayList<ArrayList<Road>> adjacencyList = new ArrayList<>();
+    public record Edge(int to, Road road) { }
+
+    private final ArrayList<ArrayList<Edge>> adjacencyList = new ArrayList<>();
 
     public BusGraph(int maxStopId) {
-
         for (int i = 0; i <= maxStopId; i++) {
             adjacencyList.add(new ArrayList<>());
         }
     }
 
-    // Adds a two-way road to both endpoint adjacency lists
+    // One road A-B is stored as two edges: A -> B and B -> A
     public void addRoad(Road road) {
-
-        adjacencyList.get(road.getStopA()).add(road);
-        adjacencyList.get(road.getStopB()).add(road);
+        adjacencyList.get(road.getStopA()).add(new Edge(road.getStopB(), road));
+        adjacencyList.get(road.getStopB()).add(new Edge(road.getStopA(), road));
     }
 
-    // Returns incident roads for stopId
-    public ArrayList<Road> getRoadsFrom(int stopId) {
+    public ArrayList<Edge> getEdgesFrom(int stopId) {
         return adjacencyList.get(stopId);
     }
 }

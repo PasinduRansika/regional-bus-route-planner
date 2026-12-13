@@ -32,9 +32,10 @@ public class DijkstraPlanner {
         while (!heap.isEmpty()) {
             int u = heap.extractMin().stopId();
 
-            for (Road road : graph.getRoadsFrom(u)) {
+            for (BusGraph.Edge edge : graph.getEdgesFrom(u)) {
+                Road road = edge.road();
                 if (road.isClosed()) continue;
-                int v = (road.getStopA() == u) ? road.getStopB() : road.getStopA();
+                int v = edge.to();
                 double weight = (type == CostType.TIME) ? road.getTime() : road.getFareRs();
                 double newCost = dist[u] + weight;
 
