@@ -41,7 +41,7 @@ public class PerformanceBenchmark {
 
             // Measure a single shortest-path query from stop 0 to the highest stop ID
             long startNs = System.nanoTime();
-            planner.findBestRoute(0, maxStopId, DijkstraPlanner.CostType.TIME);
+            planner.run(0, DijkstraPlanner.CostType.TIME);
             long elapsedNs = System.nanoTime() - startNs;
 
             double elapsedMs = elapsedNs / 1_000_000.0;

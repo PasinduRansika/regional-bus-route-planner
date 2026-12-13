@@ -78,9 +78,9 @@ public class Main {
         }
 
         DijkstraPlanner.CostType mode = askCostType(sc);
-        DijkstraPlanner.RouteResult result = planner.findBestRoute(startId, endId, mode);
+        planner.run(startId, mode);
         System.out.println();
-        planner.printRoute(result, stopTable);
+        planner.printRoute(endId, mode);
     }
 
     // Menu [2]: computes reachable stops from homeStopId ((R mod 50) + 1) and sorts them via Merge Sort
@@ -91,12 +91,14 @@ public class Main {
         DijkstraPlanner.CostType mode = askCostType(sc);
         ArrayList<ReachableStopSorter.ReachableStop> reachable = new ArrayList<>();
 
+        planner.run(homeStopId, mode);   // ONE Dijkstra run gives costs to every stop
+
         for (Stop stop : stops) {
             int id = stop.stopId();
-            if (id == homeStopId) continue; // Exclude the home stop itself from destinations
-            DijkstraPlanner.RouteResult res = planner.findBestRoute(homeStopId, id, mode);
-            if (res.isReachable()) {
-                reachable.add(new ReachableStopSorter.ReachableStop(id, stop.stopName(), res.totalCost()));
+            if (id == homeStopId) continue;
+            double cost = planner.getDist(id);
+            if (cost != Double.POSITIVE_INFINITY) {
+                reachable.add(new ReachableStopSorter.ReachableStop(id, stop.stopName(), cost));
             }
         }
 
