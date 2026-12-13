@@ -1,54 +1,48 @@
 import java.util.Random;
 
-// Benchmarks DijkstraPlanner query execution across sparse graphs from 100 to 50,000 stops
 public class PerformanceBenchmark {
 
-    // Java 25 entry point without unused parameters or redundant modifiers
     static void main() {
-        System.out.println("Starting benchmark...");
-        System.out.flush();
+        int[] sizes = {100, 1000, 10000, 50000};
+        int runs = 5;
+        Random rand = new Random(42);
 
-        int[] stopCounts = {100, 1000, 10000, 50000};
-        Random rand = new Random(42); // Fixed seed for reproducible benchmark runs
+        // Warm-up so the JIT compiler has optimised the code before we measure
+        DijkstraPlanner warm = new DijkstraPlanner(buildGraph(10000, rand), 9999);
+        for (int i = 0; i < 20; i++) warm.run(0, DijkstraPlanner.CostType.TIME);
 
-        System.out.println("=== Dijkstra Performance Benchmark ===");
-        System.out.printf("%-10s %-10s %-15s%n", "Stops(V)", "Edges(E)", "Time (ms)");
+        System.out.println("V,E,avg_ms,(V+E)log2V,ms_per_million_ops");
+        for (int v : sizes) {
+            BusGraph graph = buildGraph(v, rand);
+            int e = (v - 1) + 2 * v;
+            DijkstraPlanner planner = new DijkstraPlanner(graph, v - 1);
 
-        for (int v : stopCounts) {
-            int maxStopId = v - 1;
-            BusGraph graph = new BusGraph(maxStopId);
-
-            // Build a connected backbone across consecutive stops before adding random roads
-            int edgeCount = 0;
-            for (int i = 0; i < maxStopId; i++) {
-                int time = 5 + rand.nextInt(30);
-                int fare = 20 + rand.nextInt(150);
-                graph.addRoad(new Road(++edgeCount, i, i + 1, "R1", time, fare));
+            long total = 0;
+            for (int r = 0; r < runs; r++) {
+                long start = System.nanoTime();
+                planner.run(0, DijkstraPlanner.CostType.TIME);
+                total += System.nanoTime() - start;
             }
-
-            // Add ~2V random two-way roads while skipping self-loops to keep the graph sparse
-            int extraEdges = v * 2;
-            for (int e = 0; e < extraEdges; e++) {
-                int a = rand.nextInt(v);
-                int b = rand.nextInt(v);
-                if (a == b) continue;
-                int time = 5 + rand.nextInt(40);
-                int fare = 20 + rand.nextInt(200);
-                graph.addRoad(new Road(++edgeCount, a, b, "R2", time, fare));
-            }
-
-            DijkstraPlanner planner = new DijkstraPlanner(graph, maxStopId);
-
-            // Measure a single shortest-path query from stop 0 to the highest stop ID
-            long startNs = System.nanoTime();
-            planner.run(0, DijkstraPlanner.CostType.TIME);
-            long elapsedNs = System.nanoTime() - startNs;
-
-            double elapsedMs = elapsedNs / 1_000_000.0;
-            System.out.printf("%-10d %-10d %-15.3f%n", v, edgeCount, elapsedMs);
-            System.out.flush();
+            double avgMs = total / (double) runs / 1_000_000;
+            double theory = (v + e) * (Math.log(v) / Math.log(2));
+            System.out.printf("%d,%d,%.3f,%.0f,%.3f%n", v, e, avgMs, theory, avgMs / theory * 1_000_000);
         }
+    }
 
-        System.out.println("Benchmark finished.");
+    // Random connected graph: a chain 0-1-2-...-(v-1) plus 2v random roads
+    static BusGraph buildGraph(int v, Random rand) {
+        BusGraph g = new BusGraph(v - 1);
+        int id = 0;
+        for (int i = 0; i < v - 1; i++) {
+            g.addRoad(new Road(++id, i, i + 1, "R", 5 + rand.nextInt(30), 20 + rand.nextInt(150)));
+        }
+        int added = 0;
+        while (added < 2 * v) {
+            int a = rand.nextInt(v), b = rand.nextInt(v);
+            if (a == b) continue;
+            g.addRoad(new Road(++id, a, b, "R", 5 + rand.nextInt(40), 20 + rand.nextInt(200)));
+            added++;
+        }
+        return g;
     }
 }
