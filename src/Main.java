@@ -130,7 +130,8 @@ public class Main {
         if (byName != null) return byName.stopId();
 
         try {
-            return Integer.parseInt(input);
+            int id = Integer.parseInt(input);
+            return (id >= 1 && id <= DataLoader.getStops().size()) ? id : -1;
         } catch (NumberFormatException e) {
             return -1;
         }
