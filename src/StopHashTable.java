@@ -1,5 +1,4 @@
 import java.util.ArrayList;
-import java.util.Locale;
 
 // Custom hash table using separate chaining to look up Stop objects by name
 public class StopHashTable {
@@ -22,10 +21,6 @@ public class StopHashTable {
     // Creates the hash table with the given capacity
     public StopHashTable(int capacity) {
 
-        if (capacity <= 0) {
-            throw new IllegalArgumentException("Capacity must be positive");
-        }
-
         buckets = new ArrayList<>(capacity);
 
         for (int i = 0; i < capacity; i++) {
@@ -35,12 +30,7 @@ public class StopHashTable {
 
     // Converts stop names into a consistent format
     private String normalize(String stopName) {
-
-        if (stopName == null) {
-            return "";
-        }
-
-        return stopName.trim().toLowerCase(Locale.ROOT);
+        return stopName.trim().toLowerCase();
     }
 
     // Calculates the bucket index using a custom hash function
@@ -49,19 +39,14 @@ public class StopHashTable {
         int hash = 0;
 
         for (int i = 0; i < key.length(); i++) {
-            hash = hash * 31 + key.charAt(i);
+            hash = (hash * 37 + key.charAt(i)) % buckets.size();
         }
 
-        // Ensures the bucket index is never negative
-        return Math.floorMod(hash, buckets.size());
+        return hash;
     }
 
     // Inserts a stop or updates an existing entry
     public void put(String stopName, Stop stop) {
-
-        if (stopName == null || stop == null) {
-            return;
-        }
 
         String key = normalize(stopName);
         int index = getBucketIndex(key);
@@ -84,10 +69,6 @@ public class StopHashTable {
     // Searches for a stop by name
     public Stop get(String stopName) {
 
-        if (stopName == null) {
-            return null;
-        }
-
         String key = normalize(stopName);
         int index = getBucketIndex(key);
 
@@ -100,8 +81,18 @@ public class StopHashTable {
                 return entry.value;
             }
         }
-
         // Return null if the stop is not found
         return null;
+    }
+
+    public void printBuckets() {
+        for (int i = 0; i < buckets.size(); i++) {
+            ArrayList<Entry> bucket = buckets.get(i);
+            if (bucket.size() >= 2) {
+                System.out.print("Bucket " + i + ":");
+                for (Entry entry : bucket) System.out.print(" " + entry.key);
+                System.out.println();
+            }
+        }
     }
 }
