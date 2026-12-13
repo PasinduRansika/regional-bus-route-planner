@@ -1,3 +1,4 @@
+// One town (stop) from stops.csv
 public record Stop(int stopId, String stopName, String districtName) {
 
     @Override

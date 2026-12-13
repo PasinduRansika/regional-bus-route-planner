@@ -1,5 +1,6 @@
 import java.util.ArrayList;
 
+// Sorts reachable stops by cost using my own merge sort
 public class ReachableStopSorter {
 
     public record ReachableStop(int stopId, String stopName, double cost) { }
@@ -8,26 +9,43 @@ public class ReachableStopSorter {
         mergeSort(list, 0, list.size() - 1);
     }
 
+    // split in half until one item is left, then merge the halves
     private void mergeSort(ArrayList<ReachableStop> list, int left, int right) {
         if (left >= right) return;
-        int mid = left + (right - left) / 2;
+        int mid = left + (right - left) / 2; // safe from int overflow
         mergeSort(list, left, mid);
         mergeSort(list, mid + 1, right);
         merge(list, left, mid, right);
     }
 
+    // join two sorted halves by always taking the smaller front item
     private void merge(ArrayList<ReachableStop> list, int left, int mid, int right) {
         ArrayList<ReachableStop> merged = new ArrayList<>();
         int i = left, j = mid + 1;
 
         while (i <= mid && j <= right) {
-            if (list.get(i).cost() <= list.get(j).cost()) merged.add(list.get(i++));
-            else merged.add(list.get(j++));
+            // <= keeps equal costs in their old order (stable sort)
+            if (list.get(i).cost() <= list.get(j).cost()) {
+                merged.add(list.get(i));
+                i++;
+            } else {
+                merged.add(list.get(j));
+                j++;
+            }
         }
-        while (i <= mid) merged.add(list.get(i++));
-        while (j <= right) merged.add(list.get(j++));
+        while (i <= mid) {
+            merged.add(list.get(i));
+            i++;
+        }
+        while (j <= right) {
+            merged.add(list.get(j));
+            j++;
+        }
 
-        for (int k = 0; k < merged.size(); k++) list.set(left + k, merged.get(k));
+        // copy the sorted part back into the list
+        for (int k = 0; k < merged.size(); k++) {
+            list.set(left + k, merged.get(k));
+        }
     }
 
     public void printSortedStops(int startStopId, ArrayList<ReachableStop> list,

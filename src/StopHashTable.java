@@ -1,11 +1,10 @@
 import java.util.ArrayList;
 
-// Custom hash table using separate chaining to look up Stop objects by name
+// Hash table to find a stop by name, using separate chaining
 public class StopHashTable {
 
-    // Stores a stop name and its matching Stop object
+    // one entry: the stop name (key) and the stop
     private static class Entry {
-
         final String key;
         Stop value;
 
@@ -15,76 +14,55 @@ public class StopHashTable {
         }
     }
 
-    // ArrayList containing the hash table buckets
-    private final ArrayList<ArrayList<Entry>> buckets;
+    // each bucket is a list, so stops with the same hash can share it
+    private final ArrayList<ArrayList<Entry>> buckets = new ArrayList<>();
 
-    // Creates the hash table with the given capacity
     public StopHashTable(int capacity) {
-
-        buckets = new ArrayList<>(capacity);
-
         for (int i = 0; i < capacity; i++) {
             buckets.add(new ArrayList<>());
         }
     }
 
-    // Converts stop names into a consistent format
+    // ignore spaces and capitals, so "  kADAwatha " finds Kadawatha
     private String normalize(String stopName) {
         return stopName.trim().toLowerCase();
     }
 
-    // Calculates the bucket index using a custom hash function
+    // my hash function: base 37, and % inside the loop keeps it small and positive
     private int getBucketIndex(String key) {
-
         int hash = 0;
-
         for (int i = 0; i < key.length(); i++) {
             hash = (hash * 37 + key.charAt(i)) % buckets.size();
         }
-
         return hash;
     }
 
-    // Inserts a stop or updates an existing entry
+    // adds a stop, or updates it if the name is already there
     public void put(String stopName, Stop stop) {
-
         String key = normalize(stopName);
-        int index = getBucketIndex(key);
-
-        ArrayList<Entry> bucket = buckets.get(index);
-
-        // Check whether the key already exists
+        ArrayList<Entry> bucket = buckets.get(getBucketIndex(key));
         for (Entry entry : bucket) {
-
             if (entry.key.equals(key)) {
                 entry.value = stop;
                 return;
             }
         }
-
-        // Add a new entry if the key does not exist
         bucket.add(new Entry(key, stop));
     }
 
-    // Searches for a stop by name
+    // the hash finds the bucket, then equals() finds the right name in it
     public Stop get(String stopName) {
-
         String key = normalize(stopName);
-        int index = getBucketIndex(key);
-
-        ArrayList<Entry> bucket = buckets.get(index);
-
-        // Search through the bucket
+        ArrayList<Entry> bucket = buckets.get(getBucketIndex(key));
         for (Entry entry : bucket) {
-
             if (entry.key.equals(key)) {
                 return entry.value;
             }
         }
-        // Return null if the stop is not found
-        return null;
+        return null; // not found
     }
 
+    // prints only the buckets that have a collision (2 or more stops)
     public void printBuckets() {
         for (int i = 0; i < buckets.size(); i++) {
             ArrayList<Entry> bucket = buckets.get(i);

@@ -1,19 +1,18 @@
 import java.util.ArrayList;
 import java.util.Arrays;
 
-// Binary min-heap priority queue with O(log V) decreaseKey for Dijkstra
+// Binary min-heap for Dijkstra: the cheapest stop is always at index 0
 public class MinHeap {
 
     public record Node(int stopId, double cost) { }
 
     private final ArrayList<Node> heap = new ArrayList<>();
-    private final int[] position; // Maps stopId -> heap index (-1 if not in heap)
+    private final int[] position; // stop ID -> its index in the heap (-1 = not in heap)
 
     public MinHeap(int maxStopId) {
-        this.position = new int[maxStopId + 1];
-        Arrays.fill(this.position, -1); // Mark all absent
+        position = new int[maxStopId + 1];
+        Arrays.fill(position, -1);
     }
-
 
     public boolean isEmpty() {
         return heap.isEmpty();
@@ -23,35 +22,34 @@ public class MinHeap {
         return position[stopId] != -1;
     }
 
-    // Inserts a new stop or lowers its cost if already present
+    // add at the end, then move it up to its place
     public void insert(int stopId, double cost) {
-
         if (contains(stopId)) {
             decreaseKey(stopId, cost);
             return;
         }
-        heap.add(new Node(stopId, cost)); // Append at end to keep tree complete
+        heap.add(new Node(stopId, cost));
         int idx = heap.size() - 1;
         position[stopId] = idx;
         siftUp(idx);
     }
 
-    // Removes and returns the minimum-cost stop
+    // take the root, put the last node at the root, then move it down
     public Node extractMin() {
         if (heap.isEmpty()) return null;
-        Node min = heap.getFirst();
+        Node min = heap.get(0);
         position[min.stopId()] = -1;
 
-        Node last = heap.removeLast();
+        Node last = heap.remove(heap.size() - 1);
         if (!heap.isEmpty()) {
-            heap.set(0, last); // Move last node to root and restore heap order
+            heap.set(0, last);
             position[last.stopId()] = 0;
             siftDown(0);
         }
         return min;
     }
 
-    // Lowers a stop's cost and bubbles it up if smaller
+    // give a stop a smaller cost, then move it up
     public void decreaseKey(int stopId, double newCost) {
         if (!contains(stopId)) return;
         int idx = position[stopId];
@@ -61,7 +59,7 @@ public class MinHeap {
         }
     }
 
-    // Moves smaller node up toward root
+    // swap with the parent while it is cheaper than the parent
     private void siftUp(int i) {
         while (i > 0) {
             int parent = (i - 1) / 2;
@@ -72,7 +70,7 @@ public class MinHeap {
         }
     }
 
-    // Moves larger parent down below smaller child
+    // swap with the cheaper child while a child is cheaper
     private void siftDown(int i) {
         int size = heap.size();
         while (true) {
@@ -86,7 +84,7 @@ public class MinHeap {
         }
     }
 
-    // Swaps two heap nodes and updates their position[] indices
+    // swap two nodes and keep position[] correct
     private void swap(int i, int j) {
         Node a = heap.get(i), b = heap.get(j);
         heap.set(i, b);
@@ -95,10 +93,7 @@ public class MinHeap {
         position[b.stopId()] = i;
     }
 
-    public int size() {
-        return heap.size();
-    }
-
+    // prints the heap array, used for testing and the hand trace
     public void printHeap() {
         System.out.print("[");
         for (int i = 0; i < heap.size(); i++) {
