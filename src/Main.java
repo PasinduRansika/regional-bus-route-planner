@@ -102,9 +102,9 @@ public class Main {
             }
         }
 
-        List<ReachableStopSorter.ReachableStop> sorted = sorter.sortByCost(reachable);
+        sorter.sortByCost(reachable);
         System.out.println();
-        sorter.printSortedStops(homeStopId, sorted, mode);
+        sorter.printSortedStops(homeStopId, reachable, mode);
     }
 
     // Menu [3]: looks up a single stop by name using the custom StopHashTable
