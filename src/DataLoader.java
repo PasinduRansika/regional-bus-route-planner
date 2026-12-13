@@ -3,101 +3,73 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 
-// Loads stops and roads from CSV and applies R-based road closures and congestion
+// Loads the two files and applies the R rules
 public class DataLoader {
 
     private static final ArrayList<Stop> stops = new ArrayList<>();
     private static final ArrayList<Road> roads = new ArrayList<>();
 
+    // Reads the stops.csv file and creates objects from the data
     public static void loadStops() throws IOException {
-        stops.clear();
-
-        try (FileReader fr = new FileReader("data/stops.csv");
-             BufferedReader br = new BufferedReader(fr)) {
-
-            br.readLine(); // Skip CSV header
-
+        try (BufferedReader br = new BufferedReader(new FileReader("data/stops.csv"))) {
+            br.readLine(); // skip header
             String line;
-            int lineNumber = 1;
             while ((line = br.readLine()) != null) {
-                lineNumber++;
-                if (line.trim().isEmpty()) {
-                    continue;
-                }
-                String[] data = line.split(",");
-                if (data.length < 3) {
-                    System.out.println("# Skipping malformed stop row at line " + lineNumber + " #");
-                    continue;
-                }
-
-                try {
-                    int stopId = Integer.parseInt(data[0].trim());
-                    String stopName = data[1].trim();
-                    String districtName = data[2].trim();
-                    stops.add(new Stop(stopId, stopName, districtName));
-                } catch (NumberFormatException e) {
-                    System.out.println("# Skipping invalid number in stop row at line " + lineNumber + " #");
-                }
+                if (line.trim().isEmpty()) continue;
+                String[] d = line.split(",");
+                stops.add(new Stop(Integer.parseInt(d[0]), d[1], d[2]));
             }
         }
     }
 
     public static void loadRoads(int r) throws IOException {
-        roads.clear();
 
-        int congestionDivisor = (r % 4) + 3;
-        int congestionExtraMinutes = ((r % 5) + 1) * 5;
-        int closedLastDigit = r % 10;
+        // R rules
+        int closedDigit = r % 10;
+        int divisor     = (r % 4) + 3;
+        int extra       = ((r % 5) + 1) * 5;
 
-        try (FileReader fr = new FileReader("data/roads.csv");
-             BufferedReader br = new BufferedReader(fr)) {
-
-            br.readLine(); // Skip CSV header
-
+        try (BufferedReader br = new BufferedReader(new FileReader("data/roads.csv"))) {
+            br.readLine();
             String line;
-            int lineNumber = 1;
             while ((line = br.readLine()) != null) {
-                lineNumber++;
-                if (line.trim().isEmpty()) {
-                    continue;
-                }
-                String[] data = line.split(",");
-                if (data.length < 6) {
-                    System.out.println("# Skipping malformed road row at line " + lineNumber + " #");
-                    continue;
-                }
+                if (line.trim().isEmpty()) continue;
+                String[] d = line.split(",");
+                int id = Integer.parseInt(d[0]);
 
-                try {
-                    int roadId = Integer.parseInt(data[0].trim());
-                    int stopA = Integer.parseInt(data[1].trim());
-                    int stopB = Integer.parseInt(data[2].trim());
-                    String routeNo = data[3].trim();
-                    int timeMin = Integer.parseInt(data[4].trim());
-                    double fareRs = Double.parseDouble(data[5].trim());
+                // gets the original time
+                Road road = new Road(id, Integer.parseInt(d[1]), Integer.parseInt(d[2]), d[3],  Integer.parseInt(d[4]),  Integer.parseInt(d[5]));
 
-                    int effectiveTimeMin = timeMin;
-                    if (roadId % congestionDivisor == 0) {
-                        effectiveTimeMin += congestionExtraMinutes;
-                    }
-
-                    Road road = new Road(roadId, stopA, stopB, routeNo, effectiveTimeMin, fareRs);
-                    if (roadId % 10 == closedLastDigit) {
-                        road.setClosed(true);
-                    }
-
-                    roads.add(road);
-                } catch (IllegalArgumentException e) {
-                    System.out.println("# Skipping invalid road row at line " + lineNumber + ": " + e.getMessage() + " #");
-                }
+                // marking road as closed
+                if (id % 10 == closedDigit) road.setClosed(true);
+                // if the road is congestion extra time will add
+                if (id % divisor == 0) road.addDelay(extra);
+                roads.add(road);
             }
         }
     }
 
-    public static ArrayList<Stop> getStops() {
-        return stops;
+    // print changes like Is Road closed or not, changed time, Home Stop
+    public static void printChanges(int r) {
+        System.out.print("Closed:");
+        for (Road road : roads) {
+            if (road.isClosed()) System.out.print(" " + road.getRoadId());
+        }
+        System.out.println();
+
+        System.out.println("Congested (+" + (((r % 5) + 1) * 5) + " min):");
+
+        for (Road road : roads) {
+            if (road.getTime() != road.getBaseTime()) {
+                System.out.println("Road " + road.getRoadId() + ": " + road.getBaseTime() + " -> " + road.getTime());
+            }
+        }
+
+        int home = (r % 50) + 1;
+        // The List start from 0 but the stop id starts at 1 - stops.get(home - 1)
+        System.out.println("Home stop: " + home + " (" + stops.get(home - 1).stopName() + ")");
     }
 
-    public static ArrayList<Road> getRoads() {
-        return roads;
-    }
+    public static ArrayList<Stop> getStops() { return stops; }
+    public static ArrayList<Road> getRoads() { return roads; }
 }

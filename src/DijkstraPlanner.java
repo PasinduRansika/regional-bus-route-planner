@@ -80,7 +80,7 @@ public class DijkstraPlanner {
                 if (v < 0 || v > maxStopId) continue;
 
                 double weight = (costType == CostType.TIME)
-                        ? road.getTimeMin() : road.getFareRs();
+                        ? road.getTime() : road.getFareRs();
 
                 double nextCost = dist[u] + weight;
 

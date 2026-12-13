@@ -21,6 +21,7 @@ public class Main {
         // Load stops and roads from CSV files and apply R-based congestion and closure rules
         DataLoader.loadStops();
         DataLoader.loadRoads(r);
+        DataLoader.printChanges(r);
 
         List<Stop> stops = DataLoader.getStops();
         List<Road> roads = DataLoader.getRoads();
@@ -145,7 +146,7 @@ public class Main {
 
     // Reads rule number R safely, defaulting to 67 when left blank or non-numeric
     private static int askRValue(Scanner sc) {
-        System.out.print("Enter R value (e.g. 67): ");
+        System.out.print("Reg. no. digits R: ");
         String line = sc.nextLine().trim();
         if (line.isEmpty()) return 67;
         try {

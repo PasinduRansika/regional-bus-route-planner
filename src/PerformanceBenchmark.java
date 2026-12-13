@@ -22,7 +22,7 @@ public class PerformanceBenchmark {
             int edgeCount = 0;
             for (int i = 0; i < maxStopId; i++) {
                 int time = 5 + rand.nextInt(30);
-                double fare = 20.0 + rand.nextInt(150);
+                int fare = 20 + rand.nextInt(150);
                 graph.addRoad(new Road(++edgeCount, i, i + 1, "R1", time, fare));
             }
 
@@ -33,7 +33,7 @@ public class PerformanceBenchmark {
                 int b = rand.nextInt(v);
                 if (a == b) continue;
                 int time = 5 + rand.nextInt(40);
-                double fare = 20.0 + rand.nextInt(200);
+                int fare = 20 + rand.nextInt(200);
                 graph.addRoad(new Road(++edgeCount, a, b, "R2", time, fare));
             }
 
