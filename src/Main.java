@@ -32,7 +32,7 @@ public class Main {
         for (Road road : roads) {
             graph.addRoad(road);
         }
-
+        
         // Populate the custom separate-chaining hash table for case-insensitive stop name lookup
         StopHashTable stopTable = new StopHashTable(Math.max(16, stops.size() * 2));
         for (Stop stop : stops) {
